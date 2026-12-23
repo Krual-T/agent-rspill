@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.7, pytest-8.3.4, pluggy-1.5.0
+rootdir: /srv/demo-app/backend
+configfile: pyproject.toml
+plugins: anyio-4.6.2, asyncio-0.24.0
+collected 12 items
+
+tests/test_a.py::test_01 PASSED                                          [  8%]
+tests/test_a.py::test_02 PASSED                                          [ 16%]
+tests/test_a.py::test_03 PASSED                                          [ 25%]
+tests/test_a.py::test_04 PASSED                                          [ 33%]
+tests/test_a.py::test_05 PASSED                                          [ 41%]
+tests/test_a.py::test_06 PASSED                                          [ 50%]
+tests/test_b.py::test_07 PASSED                                          [ 58%]
+tests/test_b.py::test_08 PASSED                                          [ 66%]
+tests/test_b.py::test_09 PASSED                                          [ 75%]
+tests/test_b.py::test_10 PASSED                                          [ 83%]
+tests/test_b.py::test_11 PASSED                                          [ 91%]
+tests/test_b.py::test_12 PASSED                                          [100%]
+
+======================== 12 passed, 2 warnings in 1.84s ========================

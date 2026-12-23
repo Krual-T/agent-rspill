@@ -1,0 +1,46 @@
+name = "pytest"
+enabled = true
+match = [
+  '^(uv\s+run\s+)?pytest\b',
+  '^python3?\s+-m\s+pytest\b',
+]
+exclude_match = ['\s(--help|-h|--version|-V|--collect-only)\b']
+passthrough_below_lines = 4
+passthrough_below_bytes = 512
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+builtin = "stack_compact"
+spill = "on_change"
+
+[on_success]
+keep = [
+  '^=+\s+.*(passed|skipped|xfailed|xpassed|warning|no tests ran).*?=+$',
+  '^\d+\s+passed\b',
+]
+skip = [
+  '^\s*$',
+  '^platform\s+',
+  '^cachedir:',
+  '^rootdir:',
+  '^configfile:',
+  '^plugins:',
+  '^collecting\s',
+]
+tail = 5
+max_lines = 15
+max_bytes = 2048
+fallback_output = "pytest: ok"
+
+[on_failure]
+skip = [
+  '^platform\s+',
+  '^cachedir:',
+  '^rootdir:',
+  '^configfile:',
+  '^plugins:',
+  '^collecting\s',
+  '^\.+\s*\[\s*\d+%\]$',
+]
+max_lines = 140
+max_bytes = 6656

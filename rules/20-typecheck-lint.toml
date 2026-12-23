@@ -1,0 +1,26 @@
+name = "typecheck-lint"
+enabled = true
+match = [
+  '^(npm|pnpm|yarn)\s+(run\s+)?(typecheck|lint)\b',
+  '^(npx\s+)?(tsc|eslint)\b',
+  '^(uv\s+run\s+)?(mypy|pyright|ruff)\b',
+  '^cargo\s+(check|clippy)\b',
+]
+exclude_match = ['\s(--help|-h|--version|-V|--watch)\b']
+passthrough_below_lines = 4
+passthrough_below_bytes = 512
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+builtin = "diag_group"
+spill = "on_change"
+
+[on_success]
+tail = 3
+max_lines = 8
+max_bytes = 1024
+fallback_output = "typecheck/lint: ok (0 errors)"
+
+[on_failure]
+max_lines = 140
+max_bytes = 6656

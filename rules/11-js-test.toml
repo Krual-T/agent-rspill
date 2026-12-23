@@ -1,0 +1,30 @@
+name = "js-test"
+enabled = true
+match = [
+  '^(npx\s+|pnpm\s+|yarn\s+)?(vitest|jest)\b',
+  '^node\s+--test\b',
+  '^(npm|pnpm|yarn)\s+(run\s+)?test\b',
+]
+exclude_match = ['\s(--help|-h|--version|-V|--watch)\b']
+passthrough_below_lines = 4
+passthrough_below_bytes = 512
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+builtin = "stack_compact"
+spill = "on_change"
+
+[on_success]
+keep = [
+  '^\s*(Test Files|Tests|Test Suites|Duration|Start at)\b',
+  '^[#ℹ]\s*(tests|suites|pass|fail|cancelled|skipped|todo|duration_ms)\b',
+  '\b\d+\s+passed\b',
+]
+tail = 6
+max_lines = 15
+max_bytes = 2048
+fallback_output = "tests: ok"
+
+[on_failure]
+max_lines = 140
+max_bytes = 6656

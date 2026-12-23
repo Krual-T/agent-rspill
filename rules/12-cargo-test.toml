@@ -1,0 +1,33 @@
+name = "cargo-test"
+enabled = true
+match = [
+  '^cargo\s+test\b',
+]
+exclude_match = ['\s(--help|-h|--version|-V|--list)\b']
+passthrough_below_lines = 4
+passthrough_below_bytes = 512
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+builtin = "stack_compact"
+spill = "on_change"
+
+[on_success]
+keep = [
+  '^test result:\s+ok\.',
+  '^\s*Running\s+',
+  '^\s*Doc-tests\s+',
+]
+tail = 5
+max_lines = 15
+max_bytes = 2048
+fallback_output = "cargo test: ok"
+
+[on_failure]
+skip = [
+  '^\s*Compiling\s+',
+  '^\s*Fresh\s+',
+  '^\s*Finished\s+',
+]
+max_lines = 140
+max_bytes = 6656

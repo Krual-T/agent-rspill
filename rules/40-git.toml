@@ -1,0 +1,21 @@
+name = "git"
+enabled = true
+match = [
+  '^git\s+(?:-C\s+\S+\s+)*(diff|show|status|log)\b',
+]
+exclude_match = ['\s(--help|-h|--version)\b']
+passthrough_below_lines = 40
+passthrough_below_bytes = 3072
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+builtin = "git_smart"
+spill = "on_change"
+
+[on_success]
+max_lines = 160
+max_bytes = 6656
+
+[on_failure]
+max_lines = 100
+max_bytes = 6656

@@ -1,0 +1,21 @@
+name = "read"
+enabled = true
+match = [
+  '^(sed|cat|nl|head|tail)\b',
+]
+exclude_match = ['\s(--help|-h|--version|-f|--follow)\b']
+passthrough_below_lines = 40
+passthrough_below_bytes = 3072
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = false
+builtin = "clip_long_lines"
+spill = "on_change"
+
+[on_success]
+max_lines = 160
+max_bytes = 6656
+
+[on_failure]
+max_lines = 80
+max_bytes = 6656

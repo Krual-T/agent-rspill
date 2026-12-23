@@ -1,0 +1,27 @@
+diff --git a/src/app.rs b/src/app.rs
+index 1111111..2222222 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -10,4 +10,5 @@ pub fn run() {
+     let cfg = load();
+-    println!("old");
++    println!("new");
++    validate(&cfg);
+ }
+diff --git a/package-lock.json b/package-lock.json
+index 3333333..4444444 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "1.0.0",
++  "version": "1.0.1",
+   "lockfileVersion": 3
+ }
+diff --git a/dist/bundle.min.js b/dist/bundle.min.js
+index 5555555..6666666 100644
+--- a/dist/bundle.min.js
++++ b/dist/bundle.min.js
+@@ -1 +1 @@
+-var a=1;
++var a=2;

@@ -1,0 +1,26 @@
+name = "build-install"
+enabled = true
+match = [
+  '^(npm|pnpm|yarn)\s+(run\s+)?(build|install|ci)\b',
+  '^(npx\s+)?vite\s+build\b',
+  '^cargo\s+build\b',
+  '^uv\s+(sync|pip\s+install)\b',
+  '^pip3?\s+install\b',
+]
+exclude_match = ['\s(--help|-h|--version|-V|--watch)\b']
+passthrough_below_lines = 4
+passthrough_below_bytes = 512
+strip_ansi = true
+collapse_cr = true
+dedup_consecutive = true
+spill = "on_change"
+
+[on_success]
+tail = 5
+max_lines = 12
+max_bytes = 1536
+fallback_output = "build/install: ok"
+
+[on_failure]
+max_lines = 140
+max_bytes = 6656

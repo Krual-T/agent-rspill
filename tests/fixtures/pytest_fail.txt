@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.7, pytest-8.3.4, pluggy-1.5.0
+rootdir: /srv/demo-app/backend
+configfile: pyproject.toml
+collected 5 items
+
+tests/test_citations.py::test_ok_1 PASSED                                [ 20%]
+tests/test_citations.py::test_ok_2 PASSED                                [ 40%]
+tests/test_citations.py::test_deleted_source_fallback FAILED             [ 60%]
+tests/test_citations.py::test_ok_3 PASSED                                [ 80%]
+tests/test_citations.py::test_ok_4 PASSED                                [100%]
+
+=================================== FAILURES ===================================
+________________________ test_deleted_source_fallback __________________________
+tests/test_citations.py:42: in test_deleted_source_fallback
+    assert resolve_uri(db, uri) == "Document Title"
+app/modules/research/citations.py:142: in resolve_uri
+    return repo.load_title(uri)
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2104: in execute
+    return self._execute_internal(...)
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1418: in execute
+    return meth(self, distilled_parameters, execution_options)
+.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:515: in _execute_on_connection
+    return connection._execute_clauseelement(...)
+E   AssertionError: assert None == 'Document Title'
+=========================== short test summary info ============================
+FAILED tests/test_citations.py::test_deleted_source_fallback - AssertionError: assert None == 'Document Title'
+========================= 1 failed, 4 passed in 2.31s ==========================
