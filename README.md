@@ -12,6 +12,7 @@ A single-binary Rust output refinery for **Codex CLI**, **Antigravity (`agy`)**,
   <img alt="Rust 2021" src="https://img.shields.io/badge/Rust-2021-111827?style=flat-square&logo=rust&logoColor=F97316">
   <img alt="Hosts" src="https://img.shields.io/badge/Hosts-Codex%20%7C%20AGY%20%7C%20Claude-111827?style=flat-square">
   <img alt="7-Day Dogfooding" src="https://img.shields.io/badge/7--Day%20Measured-69.6%25%20Saved-064E3B?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-111827?style=flat-square"></a>
 </p>
 
 <br />
