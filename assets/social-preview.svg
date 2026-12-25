@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090E1A"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.82" cy="0.22" r="0.55">
+      <stop offset="0%" stop-color="#F97316" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.18" cy="0.88" r="0.45">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#glow1)"/>
+  <rect width="1280" height="640" fill="url(#glow2)"/>
+
+  <!-- Subtle grid dots / frame -->
+  <rect x="64" y="56" width="1152" height="528" rx="28" fill="#0F172A" fill-opacity="0.72" stroke="#334155" stroke-opacity="0.65"/>
+
+  <!-- Brand badge -->
+  <rect x="112" y="108" width="64" height="64" rx="16" fill="#F97316" fill-opacity="0.15" stroke="#F97316" stroke-opacity="0.5"/>
+  <path d="M130 130h28M130 140h20M130 150h14" stroke="#FB923C" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M154 146l6 6-6 6" stroke="#34D399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="196" y="136" fill="#FB923C" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="22" font-weight="700" letter-spacing="1.2">AGENT-RSPILL</text>
+  <text x="196" y="164" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="18">Rust · TOML Rules · PreToolUse Hooks</text>
+
+  <!-- Main headline -->
+  <text x="112" y="264" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">Save 70%+ agent context</text>
+  <text x="112" y="330" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.2">without losing a stack trace.</text>
+
+  <text x="112" y="388" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="25">Distill passing runs to 3 lines. Spill full raw logs to disk. Transparent over SSH.</text>
+
+  <!-- Feature pills -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600">
+    <rect x="112" y="434" width="240" height="46" rx="23" fill="#F97316" fill-opacity="0.16" stroke="#F97316" stroke-opacity="0.5"/>
+    <text x="232" y="462" text-anchor="middle" fill="#FDBA74">Codex · AGY · Claude</text>
+
+    <rect x="368" y="434" width="244" height="46" rx="23" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-opacity="0.45"/>
+    <text x="490" y="462" text-anchor="middle" fill="#6EE7B7">Zero-loss 0600 Spill</text>
+
+    <rect x="628" y="434" width="210" height="46" rx="23" fill="#1E293B" stroke="#475569"/>
+    <text x="733" y="462" text-anchor="middle" fill="#E2E8F0">Zero-install SSH</text>
+
+    <rect x="854" y="434" width="170" height="46" rx="23" fill="#1E293B" stroke="#475569"/>
+    <text x="939" y="462" text-anchor="middle" fill="#E2E8F0">0.6 ms / run</text>
+  </g>
+
+  <text x="112" y="544" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20">github.com/Krual-T/agent-rspill</text>
+</svg>
