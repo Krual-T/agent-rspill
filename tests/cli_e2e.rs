@@ -91,3 +91,58 @@ fn cli_run_preserves_exit_code_stderr_and_records_metrics() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[cfg(unix)]
+#[test]
+fn multicall_shell_shim_executes_quoted_commands_and_detects_host() {
+    let base = std::env::temp_dir().join(format!("rspill-shim-e2e-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let spill_dir = base.join("runs");
+    let state_dir = base.join("state");
+    let shim_dir = base.join(".rspill");
+    fs::create_dir_all(&shim_dir).unwrap();
+    let shim = shim_dir.join("sh");
+    std::os::unix::fs::symlink(rspill_bin(), &shim).unwrap();
+
+    // Run through /bin/bash -c with single-quoted inner quotes just like Codex/Yard does
+    let inner = r#"printf 'hello '\''world'\''\n'; printf 'err-note\n' >&2; exit 5"#;
+    let quoted = agent_rspill::hosts::shell_single_quote(inner).unwrap();
+    let outer = format!("{} -c {quoted}", shim.display());
+    let out = Command::new("/bin/bash")
+        .args(["-c", &outer])
+        .env("CODEX_THREAD_ID", "thread-test-123")
+        .env_remove("RSPILL_HOST")
+        .env_remove("ANTIGRAVITY_AGENT")
+        .env_remove("ANTIGRAVITY_CONVERSATION_ID")
+        .env_remove("CLAUDECODE")
+        .env("RSPILL_SPILL_DIR", &spill_dir)
+        .env("RSPILL_STATE_DIR", &state_dir)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(5));
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "hello 'world'\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "err-note\n");
+
+    // Verify metrics attributed host = codex from env
+    let stats_out = Command::new(rspill_bin())
+        .args(["stats", "--json"])
+        .env("RSPILL_STATE_DIR", &state_dir)
+        .output()
+        .unwrap();
+    assert!(stats_out.status.success());
+    let stats_json: serde_json::Value = serde_json::from_slice(&stats_out.stdout).unwrap();
+    assert_eq!(stats_json["runs"], 1);
+    assert_eq!(stats_json["by_host"]["codex"]["runs"], 1);
+
+    // Also verify `rspill run -c <cmd>` works directly
+    let direct = Command::new(rspill_bin())
+        .args(["run", "-c", "printf 'direct-c\\n'"])
+        .env("RSPILL_SPILL_DIR", &spill_dir)
+        .env("RSPILL_STATE_DIR", &state_dir)
+        .output()
+        .unwrap();
+    assert!(direct.status.success());
+    assert_eq!(String::from_utf8_lossy(&direct.stdout), "direct-c\n");
+
+    let _ = fs::remove_dir_all(&base);
+}

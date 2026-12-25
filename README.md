@@ -58,6 +58,7 @@ rspill clean --hours 24
 
 ## 宿主 Hook 契约备注
 
-- **Codex (`codex-cli 0.178.0`)**：`PreToolUse` 不改写时必须空 stdout 退出 `0`；改写 `Bash` 时同时返回 `permissionDecision: "allow"` 与 `updatedInput: { "command": "rspill run --b64 ... --host codex" }`。
+- **多入口 Shell Shim (`~/.rspill/sh`)**：Hook 默认将命中命令改写为 `~/.rspill/sh -c '<单引号转义原文>'`（`~/.rspill/sh` 软链指向 `~/.local/bin/rspill`，不在 `PATH` 内）。这样既消除 Base64 乱码，又能让 Agent Yard 等前端沿用原生 shell 拆包逻辑恢复 `Searched for ...`、`Read ...`、`... on <host>` 等语义展示；仅当命令含非常规控制字符或无法建软链时回退到 `rspill run --b64 ...`。
+- **Codex (`codex-cli 0.178.0`)**：`PreToolUse` 不改写时必须空 stdout 退出 `0`；改写 `Bash` 时同时返回 `permissionDecision: "allow"` 与 `updatedInput: { "command": "~/.rspill/sh -c '...'" }`。
 - **Antigravity (`agy`)**：`PreToolUse` 读取 camelCase protojson `toolCall.args.CommandLine` 与 `toolCall.args.IsDaemon`；改写时返回 `{"decision":"allow","overwrite":{"CommandLine":"..."}}`。
 - **Claude Code**：`PreToolUse` 读取 `tool_input.command`，返回 `hookSpecificOutput.updatedInput.command`。

@@ -10,9 +10,19 @@ pub struct RunOutput {
     pub elapsed: Duration,
 }
 
+pub fn system_bash() -> &'static str {
+    if Path::new("/bin/bash").exists() {
+        "/bin/bash"
+    } else if Path::new("/usr/bin/bash").exists() {
+        "/usr/bin/bash"
+    } else {
+        "bash"
+    }
+}
+
 pub fn run_shell(command: &str, cwd: Option<&Path>) -> std::io::Result<RunOutput> {
     let start = Instant::now();
-    let mut cmd = Command::new("bash");
+    let mut cmd = Command::new(system_bash());
     cmd.arg("-c").arg(command).stdin(Stdio::inherit());
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
@@ -25,4 +35,14 @@ pub fn run_shell(command: &str, cwd: Option<&Path>) -> std::io::Result<RunOutput
         status,
         elapsed: start.elapsed(),
     })
+}
+
+pub fn passthrough_shell(args: &[String]) -> i32 {
+    match Command::new(system_bash()).args(args).status() {
+        Ok(status) => status.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("rspill: failed to execute {}: {e}", system_bash());
+            1
+        }
+    }
 }

@@ -1,7 +1,15 @@
-use agent_rspill::hosts::{agy, claude, codex, install};
+use agent_rspill::hosts::{agy, claude, codex, install, shell_single_quote, wrapped_command};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::Value;
 use std::fs;
+
+fn decode_wrapped_shim(wrapped: &str) -> String {
+    let rest = wrapped
+        .strip_prefix("~/.rspill/sh -c ")
+        .unwrap_or_else(|| panic!("expected shim prefix, got: {wrapped}"));
+    assert!(rest.starts_with('\'') && rest.ends_with('\''));
+    rest[1..rest.len() - 1].replace("'\\''", "'")
+}
 
 fn decode_wrapped_b64(wrapped: &str) -> String {
     let mut parts = wrapped.split_whitespace();
@@ -23,8 +31,8 @@ fn codex_hook_contract_and_bypass_rules() {
     let cmd = v["hookSpecificOutput"]["updatedInput"]["command"]
         .as_str()
         .unwrap();
-    assert_eq!(decode_wrapped_b64(cmd), "uv run pytest -q");
-    assert!(cmd.ends_with("--host codex"));
+    assert_eq!(cmd, "~/.rspill/sh -c 'uv run pytest -q'");
+    assert_eq!(decode_wrapped_shim(cmd), "uv run pytest -q");
 
     // Bypass cases must produce EMPTY stdout (never unsupported permissionDecision:allow without updatedInput)
     for bypass_cmd in [
@@ -37,6 +45,7 @@ fn codex_hook_contract_and_bypass_rules() {
         "RAW=1 pytest -q",
         "tail -f app.log",
         "rspill stats",
+        "~/.rspill/sh -c 'uv run pytest -q'",
     ] {
         let p = serde_json::json!({"tool_name":"Bash","tool_input":{"command": bypass_cmd}})
             .to_string();
@@ -72,10 +81,13 @@ fn agy_hook_reads_protojson_tool_call_and_respects_is_daemon() {
     assert_eq!(v["decision"], "allow");
     let cmd = v["overwrite"]["CommandLine"].as_str().unwrap();
     assert_eq!(
-        decode_wrapped_b64(cmd),
+        cmd,
+        "~/.rspill/sh -c 'ssh devbox '\\''cd /srv/app && npm run typecheck'\\'''"
+    );
+    assert_eq!(
+        decode_wrapped_shim(cmd),
         "ssh devbox 'cd /srv/app && npm run typecheck'"
     );
-    assert!(cmd.ends_with("--host agy"));
 
     // IsDaemon=true MUST bypass!
     let daemon_payload = r#"{
@@ -104,8 +116,41 @@ fn claude_hook_contract() {
     let cmd = v["hookSpecificOutput"]["updatedInput"]["command"]
         .as_str()
         .unwrap();
-    assert_eq!(decode_wrapped_b64(cmd), "rg -n foo src/");
-    assert!(cmd.ends_with("--host claude"));
+    assert_eq!(cmd, "~/.rspill/sh -c 'rg -n foo src/'");
+    assert_eq!(decode_wrapped_shim(cmd), "rg -n foo src/");
+}
+
+#[test]
+fn shell_quoting_and_control_char_b64_fallback() {
+    assert_eq!(
+        shell_single_quote("echo 'a' && rg -n \"$FOO\"").as_deref(),
+        Some("'echo '\\''a'\\'' && rg -n \"$FOO\"'")
+    );
+    // Multiline and tab stay readable
+    assert!(shell_single_quote("python3 -c '\nprint(1)\n'").is_some());
+    // Carriage return / control chars safely fall back to --b64
+    assert!(shell_single_quote("echo hi\r\n").is_none());
+    let fallback = wrapped_command("pytest\r-q", "codex");
+    assert_eq!(decode_wrapped_b64(&fallback), "pytest\r-q");
+    assert!(fallback.ends_with("--host codex"));
+}
+
+#[cfg(unix)]
+#[test]
+fn shim_symlink_creation_is_idempotent() {
+    let base = std::env::temp_dir().join(format!("rspill-shim-test-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    fs::create_dir_all(&base).unwrap();
+    let target = base.join("fake-rspill");
+    fs::write(&target, b"#!/bin/sh\n").unwrap();
+    let shim = base.join(".rspill/sh");
+
+    assert!(install::ensure_shim_at(&shim, &target).unwrap());
+    assert_eq!(fs::read_link(&shim).unwrap(), target);
+    // Second call is a no-op
+    assert!(!install::ensure_shim_at(&shim, &target).unwrap());
+
+    let _ = fs::remove_dir_all(&base);
 }
 
 #[test]

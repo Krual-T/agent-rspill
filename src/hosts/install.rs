@@ -11,6 +11,56 @@ fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+pub fn shim_path(home: &Path) -> PathBuf {
+    home.join(".rspill/sh")
+}
+
+fn resolve_rspill_target(home: &Path) -> PathBuf {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Ok(canon) = fs::canonicalize(&exe) {
+            return canon;
+        }
+        return exe;
+    }
+    home.join(".local/bin/rspill")
+}
+
+#[cfg(unix)]
+pub fn ensure_shim_at(shim: &Path, target: &Path) -> Result<bool, String> {
+    if let Ok(existing_target) = fs::read_link(shim) {
+        if existing_target == target && shim.exists() {
+            return Ok(false);
+        }
+    }
+    if let Some(parent) = shim.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+    }
+    if fs::symlink_metadata(shim).is_ok() {
+        fs::remove_file(shim).map_err(|e| format!("failed to replace {}: {e}", shim.display()))?;
+    }
+    std::os::unix::fs::symlink(target, shim).map_err(|e| {
+        format!(
+            "failed to symlink {} -> {}: {e}",
+            shim.display(),
+            target.display()
+        )
+    })?;
+    Ok(true)
+}
+
+#[cfg(not(unix))]
+pub fn ensure_shim_at(_shim: &Path, _target: &Path) -> Result<bool, String> {
+    Err("shell shim symlink is only supported on Unix platforms".to_string())
+}
+
+pub fn ensure_default_shim() -> Result<bool, String> {
+    let home = home_dir();
+    let shim = shim_path(&home);
+    let target = resolve_rspill_target(&home);
+    ensure_shim_at(&shim, &target)
+}
+
 pub fn config_path_for(
     host: &str,
     scope: &str,
@@ -33,7 +83,28 @@ pub fn install(host: &str, scope: &str, dry_run: bool, uninstall: bool) -> Resul
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let home = home_dir();
     let path = config_path_for(host, scope, &cwd, &home)?;
-    install_at_path(host, &path, dry_run, uninstall)
+    let mut msg = install_at_path(host, &path, dry_run, uninstall)?;
+    if !uninstall {
+        let shim = shim_path(&home);
+        let target = resolve_rspill_target(&home);
+        if dry_run {
+            msg.push_str(&format!(
+                "[dry-run:shim] {} -> {}\n",
+                shim.display(),
+                target.display()
+            ));
+        } else {
+            let created = ensure_shim_at(&shim, &target)?;
+            if created {
+                msg.push_str(&format!(
+                    "[ok:shim] {} -> {}\n",
+                    shim.display(),
+                    target.display()
+                ));
+            }
+        }
+    }
+    Ok(msg)
 }
 
 pub fn install_at_path(

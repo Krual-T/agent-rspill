@@ -10,8 +10,10 @@ fn usage() {
         "rspill {} — gentle TOML-driven CLI output refiner & spiller
 
 USAGE:
+  rspill run -c <CMD> [--host <codex|agy|claude|cli>] [--cwd <DIR>]
   rspill run --b64 <BASE64_CMD> [--host <codex|agy|claude|cli>] [--cwd <DIR>]
   rspill run [--host <HOST>] -- <CMD...>
+  ~/.rspill/sh -c <CMD>    (multi-call shell shim used by PreToolUse hooks)
   rspill filter [--cmd <HINT>] [--exit-code <N>]
   rspill hook <codex|agy|claude>
   rspill rules list | show <NAME> | init [--project]
@@ -44,8 +46,7 @@ fn select_for_command(
 }
 
 fn run_cmd(args: &[String]) -> i32 {
-    let cfg = config::Config::from_env();
-    let host = arg_value(args, "--host").unwrap_or_else(|| "cli".to_string());
+    let host = arg_value(args, "--host").unwrap_or_else(hosts::detect_host_from_env);
     let cwd_opt = arg_value(args, "--cwd").map(PathBuf::from);
 
     let command = if let Some(b64) = arg_value(args, "--b64") {
@@ -60,6 +61,8 @@ fn run_cmd(args: &[String]) -> i32 {
                 return 2;
             }
         }
+    } else if let Some(cmd) = arg_value(args, "-c") {
+        cmd
     } else if let Some(pos) = args.iter().position(|a| a == "--") {
         let rest = &args[pos + 1..];
         if rest.is_empty() {
@@ -72,8 +75,13 @@ fn run_cmd(args: &[String]) -> i32 {
         return 2;
     };
 
-    let (classification, rule) = select_for_command(&command, cwd_opt.as_deref());
-    let run_out = match runner::run_shell(&command, cwd_opt.as_deref()) {
+    execute_wrapped(&command, host, cwd_opt.as_deref())
+}
+
+fn execute_wrapped(command: &str, host: String, cwd_opt: Option<&Path>) -> i32 {
+    let cfg = config::Config::from_env();
+    let (classification, rule) = select_for_command(command, cwd_opt);
+    let run_out = match runner::run_shell(command, cwd_opt) {
         Ok(o) => o,
         Err(e) => {
             eprintln!("rspill: failed to execute command: {e}");
@@ -173,6 +181,10 @@ fn filter_cmd(args: &[String]) -> i32 {
 fn hook_cmd(host: &str) -> i32 {
     let mut input = String::new();
     let _ = io::stdin().read_to_string(&mut input);
+    if hosts::install::ensure_default_shim().is_err() {
+        // Fallback safely to `--b64` if `~/.rspill/sh` cannot be created (e.g. read-only HOME).
+        std::env::set_var("RSPILL_USE_B64", "1");
+    }
     let res = match host {
         "codex" => hosts::codex::handle(&input),
         "agy" => hosts::agy::handle(&input),
@@ -308,8 +320,55 @@ fn stats_cmd(args: &[String]) -> i32 {
     0
 }
 
+fn is_shell_shim_argv0(arg0: &str) -> bool {
+    let base = Path::new(arg0)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(arg0);
+    matches!(base, "sh" | "bash" | "zsh" | "dash" | "ash")
+}
+
+/// Extract `<cmd>` from standard `sh [-l] -c <cmd>` / `sh -lc <cmd>` invocations.
+fn parse_shim_c_command(args: &[String]) -> Option<&str> {
+    let mut idx = 0;
+    while idx < args.len() {
+        let tok = args[idx].as_str();
+        if !tok.starts_with('-') || tok == "-" {
+            return None;
+        }
+        let flags = &tok[1..];
+        if !flags.is_empty() && flags.chars().all(|c| c.is_ascii_alphabetic()) {
+            if flags.ends_with('c') {
+                // Only intercept pure `sh -c <cmd>` (no extra positional $0/$1 args).
+                if idx + 2 == args.len() {
+                    return Some(args[idx + 1].as_str());
+                }
+                return None;
+            }
+            idx += 1;
+            continue;
+        }
+        return None;
+    }
+    None
+}
+
+fn shim_main(args: &[String]) -> i32 {
+    if let Some(cmd) = parse_shim_c_command(args) {
+        let host = hosts::detect_host_from_env();
+        execute_wrapped(cmd, host, None)
+    } else {
+        runner::passthrough_shell(args)
+    }
+}
+
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut raw_args = std::env::args();
+    let arg0 = raw_args.next().unwrap_or_default();
+    let args: Vec<String> = raw_args.collect();
+    if is_shell_shim_argv0(&arg0) {
+        return ExitCode::from(shim_main(&args) as u8);
+    }
     let code = match args.first().map(String::as_str) {
         Some("run") => run_cmd(&args[1..]),
         Some("filter") => filter_cmd(&args[1..]),
